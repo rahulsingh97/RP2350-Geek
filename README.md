@@ -218,6 +218,40 @@ This means the board still has the Waveshare demo firmware. Reflash with the sta
 | `st7789.py` | Display driver — must be uploaded to the board |
 | `test_calibrate.py` | Calibration test — checks corners and text are correct |
 | `main.py` | Space animation demo |
+| `clock.py` | Big 7-segment HH:MM clock with date footer (see below) |
+| `flash_nuke_universal.uf2` | Wipes the entire flash — use if the board is stuck running a script that blocks USB |
+
+---
+
+## Clock Demo (`clock.py`)
+
+A fullscreen clock with big white 7-segment digits, blinking cyan colon, yellow seconds, and a date footer (e.g. `FRI 26 JUN 2026`). Depends on `st7789.py`.
+
+The RP2350 has **no battery-backed RTC**, so the time resets every time the board loses power. Set the clock externally from your PC before running it:
+
+```powershell
+# From PowerShell — sets RTC to current IST then starts the clock
+python -m mpremote connect COM5 exec "import machine; machine.RTC().datetime((2026,6,26,4,14,49,0,0)); import clock"
+```
+
+The tuple is `(year, month, day, weekday, hour, minute, second, subsec)` where weekday is `0=Mon … 6=Sun`. Replace `COM5` with whichever COM port your board is on (`mpremote connect list` to check).
+
+To make it autostart on boot, rename `clock.py` to `main.py` on the device — but it'll start from `00:00` after every power-up unless you wire it to an external RTC module (DS3231 via the I²C port).
+
+---
+
+## If The Board Is Stuck (Bricked-Feeling)
+
+If a previously-flashed script catches `Ctrl+C` or floods the SPI bus and blocks USB CDC, neither Thonny nor `mpremote` can interrupt it. Symptom: `could not enter raw repl` no matter what you do.
+
+**Recovery:**
+1. Unplug the board.
+2. Hold **BOOT**, plug back in, release after 2 seconds → `RP2350` drive appears.
+3. Drag `flash_nuke_universal.uf2` onto the drive → entire flash wipes, board reboots back to BOOT mode.
+4. Drag the MicroPython `.uf2` onto the drive → fresh install, empty filesystem, normal REPL.
+5. Re-upload `st7789.py` and your script(s).
+
+The included `flash_nuke_universal.uf2` is the [Gadgetoid universal flash nuke](https://github.com/Gadgetoid/pico-universal-flash-nuke) — it contains both RP2040 and RP2350 family blocks so the bootloader accepts it on either chip.
 
 ---
 
@@ -230,6 +264,7 @@ This means the board still has the Waveshare demo firmware. Reflash with the sta
 - [ ] Uploaded `st7789.py` to the Pico
 - [ ] Ran `test_calibrate.py` — corners and text look correct
 - [ ] Uploaded and ran `main.py` — animation works 🚀
+- [ ] (Optional) Uploaded `clock.py` and set RTC — clock displays IST 🕐
 
 ---
 
